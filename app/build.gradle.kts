@@ -9,7 +9,11 @@ plugins {
 
 android {
     namespace = "org.sonora"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "org.sonora"
@@ -67,6 +71,10 @@ android {
             // Robolectric and the JaCoCo agent append to the boot classpath, which makes the JVM warn that class-data sharing is off anyway.
             it.jvmArgs("-Xshare:off")
             it.maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
+            // Robolectric runs the Android libraries on the host JVM, so that JVM must offer every java.*
+            // API the emulated SDK does. Android 35 has Java 21 methods such as Math.clamp, which Compose
+            // calls on that SDK, so run the tests on JDK 21 (the code is still compiled for Java 17).
+            it.javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(21)) })
         }
     }
 
@@ -88,6 +96,19 @@ kotlin {
             "androidx.compose.foundation.ExperimentalFoundationApi",
             "androidx.compose.foundation.layout.ExperimentalLayoutApi",
         )
+    }
+}
+
+// Annotation processors (Hilt, Room via KSP) read Kotlin class metadata with kotlin-metadata-jvm,
+// which only understands metadata up to its own version. Hilt pins an older release, so without
+// this the processors reject classes compiled by a newer Kotlin ("Provided Metadata instance has
+// version X, while maximum supported version is Y"). Keep it in step with the Kotlin compiler.
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jetbrains.kotlin" && requested.name == "kotlin-metadata-jvm") {
+            useVersion(libs.versions.kotlin.get())
+            because("must read metadata written by the Kotlin compiler in use")
+        }
     }
 }
 
