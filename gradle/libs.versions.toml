@@ -2,7 +2,7 @@
 agp = "9.4.1"
 kotlin = "2.5.0"
 ksp = "2.3.15"
-hilt = "2.60.1"
+hilt = "2.61"
 hiltAndroidx = "1.4.0"
 composeBom = "2026.11.01"
 material3 = "1.6.0-alpha01"
